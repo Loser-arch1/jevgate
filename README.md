@@ -25,7 +25,6 @@ curl -sS http://127.0.0.1:8765/api/decisions \
 ```
 
 - [演示 API 定义](http://127.0.0.1:8765/openapi.json)
-- [简历表述、演示讲稿与面试问答](docs/INTERVIEW_GUIDE.md)
 
 ## 在本地运行
 
@@ -100,7 +99,7 @@ PYTHONPATH=src .venv/bin/python -m benchmarks.run_experiments
 | [app/](app/) | FastAPI 接口与 Web 演示 |
 | [benchmarks/](benchmarks/) | 数据集、实验脚本、逐条预测和图表 |
 | [examples/](examples/) | 本地推理和混合网关的最小示例 |
-| [docs/](docs/) | 研究报告与面试指南 |
+| [docs/](docs/) | 研究报告 |
 | [tests/](tests/) | 原语、网关、评测与 API 测试 |
 
 ## 参考设计
