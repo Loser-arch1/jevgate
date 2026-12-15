@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <meta name="description" content="在本地体验 jevgate 的 Agent 工具路由与凭证校验。">
+  <title>jevgate · 决策演示台</title>
+  <link rel="stylesheet" href="/static/styles.css">
+  <script defer src="/static/demo.js"></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="shell header-inner">
+      <a class="brand" href="/" aria-label="jevgate 首页">
+        <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
+        <span>jevgate</span>
+      </a>
+      <span class="offline-note"><span aria-hidden="true"></span>本地运行 · System 2 Mock</span>
+    </div>
+  </header>
+
+  <main class="shell">
+    <section class="intro" aria-labelledby="page-title">
+      <div>
+        <h1 id="page-title">决策网关演示台</h1>
+        <p>输入一条 Agent 请求，观察本地模型如何判断，以及何时升级复核。</p>
+      </div>
+      <div class="intro-flow" aria-hidden="true">
+        <span>System 1</span><b>→</b><span>置信度阈值</span><b>→</b><span>System 2</span>
+      </div>
+    </section>
+
+    <div class="workspace">
+      <section class="card input-card" aria-labelledby="input-heading">
+        <div class="section-heading">
+          <h2 id="input-heading">输入请求</h2>
+        </div>
+        <form id="decision-form">
+          <fieldset class="mode-switch" id="mode-switch">
+            <legend class="visually-hidden">决策类型</legend>
+            <label><input type="radio" name="kind" value="choice" checked><span>工具路由</span></label>
+            <label><input type="radio" name="kind" value="verify"><span>凭证校验</span></label>
+          </fieldset>
+
+          <div class="field">
+            <label for="request-text" id="request-label">用户请求</label>
+            <textarea id="request-text" name="text" rows="4" required>Please show my current account balance.</textarea>
+          </div>
+          <div class="field" id="evidence-field" hidden>
+            <label for="evidence-text">来源凭证</label>
+            <textarea id="evidence-text" name="evidence" rows="4" spellcheck="false"
+                      placeholder="EXP-720 | reimbursed=240 USD"></textarea>
+          </div>
+          <p class="field-note" id="mode-note">分类范围限于账户、银行卡、出行和日历。超出范围的请求也会得到一个候选工具。</p>
+
+          <div class="threshold">
+            <div class="threshold-heading">
+              <label for="threshold">升级阈值</label>
+              <output id="threshold-value" for="threshold">80%</output>
+            </div>
+            <input type="range" id="threshold" name="threshold" min="0" max="1" step=".01" value=".8"
+                   aria-describedby="threshold-note">
+            <div class="range-marks" aria-hidden="true"><span>0%</span><span>100%</span></div>
+            <p id="threshold-note">System 1 的最高概率低于此值时，交给 System 2 Mock 复核。</p>
+          </div>
+
+          <button class="submit-button" type="submit" id="submit-button">运行决策 <span aria-hidden="true">↗</span></button>
+          <p class="error" id="form-error" role="alert" hidden></p>
+        </form>
+
+        <div class="examples" aria-labelledby="examples-heading">
+          <h3 id="examples-heading">试用样例</h3>
+          <div class="example-grid">
+            <button type="button" class="example" data-preset="local">查账户余额</button>
+            <button type="button" class="example" data-preset="low">触发升级</button>
+            <button type="button" class="example" data-preset="supported">有凭证支持</button>
+            <button type="button" class="example" data-preset="unsupported">金额不匹配</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="card result-card" aria-labelledby="result-heading">
+        <div class="section-heading result-heading">
+          <h2 id="result-heading">决策结果</h2>
+          <span id="route-badge" class="route-badge" hidden></span>
+        </div>
+        <p id="run-status" class="visually-hidden" role="status" aria-live="polite"></p>
+        <div id="result-empty" class="empty-state">
+          <p><strong>等待决策</strong><br>运行请求后，这里会显示预测分布、路由和耗时。</p>
+        </div>
+        <div id="result-content" hidden>
+          <div class="outcome">
+            <div>
+              <p id="outcome-label">候选工具</p>
+              <strong id="outcome-value"></strong>
+            </div>
+            <span id="outcome-source" class="outcome-source"></span>
+          </div>
+          <div class="model-summary">
+            <div>
+              <h3>System 1 概率分布</h3>
+              <p class="field-note">温度缩放后</p>
+            </div>
+            <span id="confidence-compare" class="confidence-compare"></span>
+          </div>
+          <ul class="probability-list" id="probability-list" aria-label="校准后的类别概率"></ul>
+
+          <div class="model-route" id="model-route">
+            <span class="flow-node active" id="system1-node">System 1</span>
+            <span class="flow-arrow" aria-hidden="true">→</span>
+            <span class="flow-node" id="system2-node">System 2 Mock</span>
+            <span class="route-explainer" id="route-explainer"></span>
+          </div>
+          <div class="metrics">
+            <div class="metric">
+              <h3>网关总延迟</h3>
+              <strong id="latency-value"></strong>
+              <p id="latency-note"></p>
+            </div>
+            <div class="metric">
+              <h3>模拟 Token 节省</h3>
+              <strong id="savings-value"></strong>
+              <p id="savings-note"></p>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+    <footer class="footer">
+      <p>无 API Key。延迟为本机执行时间，模拟 Token 以每条请求都调用 System 2 为基准。</p>
+      <a href="/openapi.json">API 定义 ↗</a>
+    </footer>
+  </main>
+</body>
+</html>
